@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Discipline Tracker</title>
+  <style>
+    :root {
+      --bg: #eef7f4;
+      --card: #ffffff;
+      --ink: #18312f;
+      --muted: #6a7f7b;
+      --primary: #3f8f83;
+      --primary-dark: #2d6f67;
+      --accent: #d7ebe7;
+      --line: #dfe9e7;
+      --green: #43a973;
+      --yellow: #d6a33e;
+      --red: #d86c62;
+      --gray: #b6c3c0;
+      --shadow: 0 18px 45px rgba(24, 49, 47, 0.10);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(105, 180, 169, 0.28), transparent 34rem),
+        linear-gradient(135deg, #f7fbfa 0%, var(--bg) 100%);
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 24px 16px 44px;
+    }
+
+    header {
+      display: grid;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-end;
+      padding: 26px;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    h1 {
+      font-size: clamp(2rem, 8vw, 4.2rem);
+      letter-spacing: -0.07em;
+      line-height: 0.95;
+    }
+
+    .subtitle {
+      max-width: 620px;
+      margin-top: 10px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .today-pill {
+      white-space: nowrap;
+      padding: 12px 16px;
+      border-radius: 999px;
+      color: var(--primary-dark);
+      background: var(--accent);
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 10px 28px rgba(24, 49, 47, 0.08);
+    }
+
+    .tab {
+      border: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 13px 10px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      transition: 0.2s ease;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 10px 20px rgba(63, 143, 131, 0.25);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      border: 1px solid rgba(223, 233, 231, 0.9);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .stack { display: grid; gap: 16px; }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title h2 { font-size: 1.35rem; }
+
+    .muted { color: var(--muted); }
+
+    .date-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn, .primary-btn, .ghost-btn {
+      border: 0;
+      cursor: pointer;
+      border-radius: 14px;
+      transition: 0.18s ease;
+      font-weight: 800;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      color: var(--primary-dark);
+      background: var(--accent);
+    }
+
+    .icon-btn:disabled, .primary-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .date-input, .add-input {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--ink);
+      background: #fbfefd;
+      outline: none;
+    }
+
+    .date-input { padding: 10px 12px; }
+    .add-input { min-width: 0; flex: 1; padding: 14px 15px; }
+
+    .add-form {
+      display: flex;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    .primary-btn {
+      padding: 0 18px;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .primary-btn:hover:not(:disabled), .tab:hover, .icon-btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+    .ghost-btn {
+      padding: 10px 14px;
+      color: var(--primary-dark);
+      background: var(--accent);
+    }
+
+    .progress-wrap {
+      display: grid;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 18px;
+      background: #f4fbf9;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-weight: 750;
+      font-size: 0.92rem;
+    }
+
+    .progress-track {
+      height: 12px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #dcebe7;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--primary), #7cc8a6);
+      transition: width 0.25s ease;
+    }
+
+    .checklist {
+      display: grid;
+      gap: 10px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .item {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 14px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+    }
+
+    .item input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--primary);
+    }
+
+    .item-text {
+      flex: 1;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .item.done .item-text {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .delete-btn {
+      border: 0;
+      cursor: pointer;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      color: var(--red);
+      background: #fff0ee;
+      font-weight: 900;
+    }
+
+    .empty {
+      padding: 26px;
+      text-align: center;
+      border: 1px dashed #bfd2ce;
+      border-radius: 18px;
+      color: var(--muted);
+      background: #f8fcfb;
+    }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .weekday {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .day-cell {
+      min-height: 76px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 9px;
+      cursor: pointer;
+      background: #fff;
+      text-align: left;
+    }
+
+    .day-cell.blank { visibility: hidden; }
+    .day-cell.selected { outline: 3px solid rgba(63, 143, 131, 0.22); }
+    .day-cell.future { opacity: 0.55; }
+
+    .day-number { font-weight: 900; }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-top: 10px;
+      border-radius: 50%;
+      background: var(--gray);
+    }
+
+    .dot.green { background: var(--green); }
+    .dot.yellow { background: var(--yellow); }
+    .dot.red { background: var(--red); }
+    .dot.gray { background: var(--gray); }
+
+    .day-score {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .summary-card {
+      display: grid;
+      gap: 8px;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #e7f6f2, #ffffff);
+      border: 1px solid var(--line);
+    }
+
+    .score-big {
+      font-size: 3rem;
+      font-weight: 950;
+      letter-spacing: -0.05em;
+      color: var(--primary-dark);
+    }
+
+    .history-list { display: grid; gap: 12px; }
+
+    .history-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 58px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .bar { height: 13px; border-radius: 999px; background: #dcebe7; overflow: hidden; }
+    .bar span { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+
+    @media (max-width: 840px) {
+      .hero { align-items: flex-start; flex-direction: column; }
+      main { grid-template-columns: 1fr; }
+      .tabs { border-radius: 22px; }
+      .tab { border-radius: 16px; }
+      .add-form { flex-direction: column; }
+      .primary-btn { padding: 14px 18px; }
+      .month-grid { gap: 6px; }
+      .day-cell { min-height: 64px; padding: 7px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <section class="hero">
+        <div>
+          <h1>Discipline Tracker</h1>
+          <p class="subtitle">A private daily checklist with monthly scoring. Your data never leaves this browser.</p>
+        </div>
+        <div class="today-pill" id="todayPill"></div>
+      </section>
+      <nav class="tabs" aria-label="App sections">
+        <button class="tab active" data-tab="today">Today</button>
+        <button class="tab" data-tab="month">This Month</button>
+        <button class="tab" data-tab="history">History</button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="card view active" id="todayView">
+        <div class="section-title">
+          <div>
+            <h2 id="selectedDateTitle"></h2>
+            <p class="muted" id="selectedDateSub"></p>
+          </div>
+          <div class="date-controls">
+            <button class="icon-btn" id="prevDay" aria-label="Previous day">‹</button>
+            <input class="date-input" id="datePicker" type="date" />
+            <button class="icon-btn" id="nextDay" aria-label="Next day">›</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta"><span>Completion</span><span id="progressText">0%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+
+        <form class="add-form" id="addForm">
+          <input class="add-input" id="itemInput" type="text" maxlength="100" placeholder="Add a discipline item, e.g. Workout" autocomplete="off" />
+          <button class="primary-btn" id="addButton" type="submit">Add item</button>
+        </form>
+
+        <ul class="checklist" id="checklist"></ul>
+        <div class="empty" id="dailyEmpty">No checklist items for this day yet.</div>
+      </section>
+
+      <aside class="stack">
+        <section class="card view active" id="monthView">
+          <div class="section-title">
+            <div>
+              <h2 id="monthTitle"></h2>
+              <p class="muted">Click any day to jump to its checklist.</p>
+            </div>
+          </div>
+          <div class="month-grid" id="monthGrid"></div>
+        </section>
+
+        <section class="card view active" id="historyView">
+          <div class="section-title">
+            <div>
+              <h2>Monthly Discipline Score</h2>
+              <p class="muted">Previous-month summary plus trend history.</p>
+            </div>
+          </div>
+          <div class="summary-card" id="summaryCard"></div>
+          <div class="history-list" id="historyList" style="margin-top:16px;"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "disciplineTrackerData";
+
+    /*
+      localStorage schema:
+      {
+        "YYYY-MM-DD": [
+          { "id": "unique-string", "text": "Workout", "done": false }
+        ]
+      }
+      Each date owns its own checklist. Every add, checkbox toggle, and delete writes
+      the whole object back to localStorage under STORAGE_KEY so there is no manual save.
+    */
+    let data = loadData();
+    const today = startOfDay(new Date());
+    let selectedDate = new Date(today);
+    let activeTab = "today";
+
+    const els = {
+      todayPill: document.getElementById("todayPill"),
+      selectedDateTitle: document.getElementById("selectedDateTitle"),
+      selectedDateSub: document.getElementById("selectedDateSub"),
+      datePicker: document.getElementById("datePicker"),
+      prevDay: document.getElementById("prevDay"),
+      nextDay: document.getElementById("nextDay"),
+      progressText: document.getElementById("progressText"),
+      progressFill: document.getElementById("progressFill"),
+      addForm: document.getElementById("addForm"),
+      itemInput: document.getElementById("itemInput"),
+      addButton: document.getElementById("addButton"),
+      checklist: document.getElementById("checklist"),
+      dailyEmpty: document.getElementById("dailyEmpty"),
+      monthTitle: document.getElementById("monthTitle"),
+      monthGrid: document.getElementById("monthGrid"),
+      summaryCard: document.getElementById("summaryCard"),
+      historyList: document.getElementById("historyList")
+    };
+
+    function loadData() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+        return parsed;
+      } catch (error) {
+        localStorage.setItem(STORAGE_KEY, "{}");
+        return {};
+      }
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function dateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function startOfDay(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function formatLong(date) {
+      return date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    }
+
+    function getItems(date = selectedDate) {
+      return data[dateKey(date)] || [];
+    }
+
+    function completionForItems(items) {
+      if (!items.length) return null;
+      return Math.round((items.filter(item => item.done).length / items.length) * 100);
+    }
+
+    function isFuture(date) {
+      return startOfDay(date) > today;
+    }
+
+    function setSelectedDate(date, tab = activeTab) {
+      selectedDate = startOfDay(date);
+      if (tab) activeTab = tab;
+      render();
+    }
+
+    function render() {
+      renderTabs();
+      renderDaily();
+      renderMonth();
+      renderHistory();
+    }
+
+    function renderTabs() {
+      document.querySelectorAll(".tab").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === activeTab));
+      const daily = document.getElementById("todayView");
+      const month = document.getElementById("monthView");
+      const history = document.getElementById("historyView");
+      if (window.matchMedia("(min-width: 841px)").matches) {
+        daily.classList.add("active");
+        month.classList.add("active");
+        history.classList.add("active");
+      } else {
+        daily.classList.toggle("active", activeTab === "today");
+        month.classList.toggle("active", activeTab === "month");
+        history.classList.toggle("active", activeTab === "history");
+      }
+    }
+
+    function renderDaily() {
+      const key = dateKey(selectedDate);
+      const items = getItems();
+      const score = completionForItems(items) ?? 0;
+      const selectedIsToday = key === dateKey(today);
+      const future = isFuture(selectedDate);
+
+      els.todayPill.textContent = `Today: ${formatLong(today)}`;
+      els.selectedDateTitle.textContent = selectedIsToday ? "Today's Checklist" : formatLong(selectedDate);
+      els.selectedDateSub.textContent = future ? "Future dates are view-only until they arrive." : `${items.length} item${items.length === 1 ? "" : "s"} logged`;
+      els.datePicker.value = key;
+      els.datePicker.max = dateKey(today);
+      els.nextDay.disabled = selectedIsToday || future;
+      els.addButton.disabled = future;
+      els.itemInput.disabled = future;
+      els.itemInput.placeholder = future ? "Future dates cannot accept new items" : "Add a discipline item, e.g. Workout";
+      els.progressText.textContent = items.length ? `${score}%` : "No items";
+      els.progressFill.style.width = `${score}%`;
+
+      els.checklist.innerHTML = "";
+      items.forEach(item => {
+        const li = document.createElement("li");
+        li.className = `item${item.done ? " done" : ""}`;
+        li.innerHTML = `
+          <input type="checkbox" ${item.done ? "checked" : ""} aria-label="Mark ${escapeHtml(item.text)} done" />
+          <span class="item-text"></span>
+          <button class="delete-btn" type="button" aria-label="Delete ${escapeHtml(item.text)}">×</button>
+        `;
+        li.querySelector(".item-text").textContent = item.text;
+        li.querySelector("input").addEventListener("change", event => toggleItem(key, item.id, event.target.checked));
+        li.querySelector("button").addEventListener("click", () => deleteItem(key, item.id));
+        els.checklist.appendChild(li);
+      });
+      els.dailyEmpty.style.display = items.length ? "none" : "block";
+    }
+
+    function renderMonth() {
+      const year = selectedDate.getFullYear();
+      const month = selectedDate.getMonth();
+      const first = new Date(year, month, 1);
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      els.monthTitle.textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      els.monthGrid.innerHTML = "";
+
+      ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(day => {
+        const label = document.createElement("div");
+        label.className = "weekday";
+        label.textContent = day;
+        els.monthGrid.appendChild(label);
+      });
+
+      for (let i = 0; i < first.getDay(); i++) {
+        const blank = document.createElement("div");
+        blank.className = "day-cell blank";
+        els.monthGrid.appendChild(blank);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month, day);
+        const items = getItems(date);
+        const score = completionForItems(items);
+        const color = score === null ? "gray" : score > 80 ? "green" : score >= 40 ? "yellow" : "red";
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = `day-cell ${dateKey(date) === dateKey(selectedDate) ? "selected" : ""} ${isFuture(date) ? "future" : ""}`;
+        cell.innerHTML = `<span class="day-number">${day}</span><br><span class="dot ${color}"></span><span class="day-score">${score === null ? "No items" : `${score}%`}</span>`;
+        cell.addEventListener("click", () => setSelectedDate(date, "today"));
+        els.monthGrid.appendChild(cell);
+      }
+    }
+
+    function renderHistory() {
+      const previousMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+      const summary = calculateMonthScore(previousMonth.getFullYear(), previousMonth.getMonth());
+      els.summaryCard.innerHTML = summary.loggedDays
+        ? `<p class="muted">${summary.label} Discipline Score</p><div class="score-big">${summary.score}%</div><p>${summary.label} Discipline Score: <strong>${summary.score}%</strong> (based on ${summary.loggedDays} logged days, ${summary.emptyDays} days with no checklist)</p>`
+        : `<p class="muted">${summary.label} Discipline Score</p><div class="score-big">—</div><p>No checklists were logged in ${summary.label}. Add daily items to build your next score.</p>`;
+
+      const months = getHistoryMonths();
+      els.historyList.innerHTML = "";
+      if (!months.length) {
+        els.historyList.innerHTML = `<div class="empty">No monthly history yet. Scores appear after checklist data exists.</div>`;
+        return;
+      }
+      months.forEach(({ year, month }) => {
+        const monthScore = calculateMonthScore(year, month);
+        const row = document.createElement("div");
+        row.className = "history-row";
+        row.innerHTML = `<strong>${monthScore.shortLabel}</strong><div class="bar"><span style="width:${monthScore.score || 0}%"></span></div><span>${monthScore.loggedDays ? `${monthScore.score}%` : "—"}</span>`;
+        els.historyList.appendChild(row);
+      });
+    }
+
+    function calculateMonthScore(year, month) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      let totalPercent = 0;
+      let loggedDays = 0;
+
+      /*
+        Score calculation logic:
+        For every day in the target month with at least one item, calculate
+        checked items / total items as a percentage. Average only those logged
+        days. Days with no checklist are ignored in the score but counted as
+        emptyDays so the summary can show consistency gaps.
+      */
+      for (let day = 1; day <= daysInMonth; day++) {
+        const items = data[dateKey(new Date(year, month, day))] || [];
+        if (!items.length) continue;
+        totalPercent += (items.filter(item => item.done).length / items.length) * 100;
+        loggedDays++;
+      }
+
+      const labelDate = new Date(year, month, 1);
+      return {
+        label: labelDate.toLocaleDateString(undefined, { month: "long" }),
+        shortLabel: labelDate.toLocaleDateString(undefined, { month: "short" }),
+        score: loggedDays ? Math.round(totalPercent / loggedDays) : 0,
+        loggedDays,
+        emptyDays: daysInMonth - loggedDays
+      };
+    }
+
+    function getHistoryMonths() {
+      const months = new Set();
+      Object.keys(data).forEach(key => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(key)) months.add(key.slice(0, 7));
+      });
+      return [...months]
+        .sort()
+        .map(key => ({ year: Number(key.slice(0, 4)), month: Number(key.slice(5, 7)) - 1 }));
+    }
+
+    function addItem(text) {
+      if (isFuture(selectedDate)) return;
+      const key = dateKey(selectedDate);
+      data[key] = data[key] || [];
+      data[key].push({ id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, text, done: false });
+      persist();
+      render();
+    }
+
+    function toggleItem(key, id, done) {
+      data[key] = (data[key] || []).map(item => item.id === id ? { ...item, done } : item);
+      persist();
+      render();
+    }
+
+    function deleteItem(key, id) {
+      data[key] = (data[key] || []).filter(item => item.id !== id);
+      if (!data[key].length) delete data[key];
+      persist();
+      render();
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[char]));
+    }
+
+    els.addForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const text = els.itemInput.value.trim();
+      if (!text) return;
+      addItem(text);
+      els.itemInput.value = "";
+      els.itemInput.focus();
+    });
+
+    els.prevDay.addEventListener("click", () => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - 1)));
+    els.nextDay.addEventListener("click", () => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + 1)));
+    els.datePicker.addEventListener("change", event => {
+      const [year, month, day] = event.target.value.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+      if (!isFuture(date)) setSelectedDate(date);
+      else render();
+    });
+    document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => { activeTab = tab.dataset.tab; render(); }));
+    window.addEventListener("resize", renderTabs);
+
+    render();
+  </script>
+</body>
+</html>
